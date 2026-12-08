@@ -11,12 +11,14 @@ import {
   CircleUserRound,
   Clock3,
   Download,
+  Eye,
   FileBarChart,
   Filter,
   GraduationCap,
   LayoutDashboard,
   Menu,
   MoreHorizontal,
+  Pencil,
   Play,
   Plus,
   ScanFace,
@@ -52,7 +54,7 @@ import { StoreProvider, Student, useStore } from "./store";
 
 function Brand({ light = false }: { light?: boolean }) {
   return (
-    <Link to="/" className="brand" aria-label="VeriFace home">
+    <Link to="/" className="brand" aria-label="Face Attendance System home">
       <svg className="brand-mark" viewBox="0 0 36 36" aria-hidden="true">
         <rect width="36" height="36" rx="11" fill="#2563EB" />
         <path
@@ -68,7 +70,7 @@ function Brand({ light = false }: { light?: boolean }) {
           strokeLinecap="round"
         />
       </svg>
-      <span className={light ? "text-white" : ""}>VeriFace</span>
+      <span className={light ? "text-white" : ""}>Face Attendance</span>
     </Link>
   );
 }
@@ -84,7 +86,7 @@ function Landing() {
           <a href="#security">Security</a>
           <a href="#workflow">How it works</a>
         </div>
-        <button className="button button-dark" onClick={() => navigate("/app")}>
+        <button className="button button-dark" onClick={() => navigate("/login")}>
           Sign in <ArrowRight size={16} />
         </button>
       </header>
@@ -96,13 +98,13 @@ function Landing() {
               <span className="eyebrow-dot" />
               Attendance, verified in real time
             </div>
-            <h1>More time teaching.<br />Less time taking attendance.</h1>
+            <h1>Smart Attendance.<br />Powered by Face Recognition.</h1>
             <p>
-              A secure face-recognition attendance platform designed for modern
-              institutions. Accurate records, clear insights, and effortless workflows.
+              A simple and secure way to manage attendance using real-time webcam
+              face recognition.
             </p>
             <div className="hero-actions">
-              <button className="button button-primary button-lg" onClick={() => navigate("/app")}>
+              <button className="button button-primary button-lg" onClick={() => navigate("/login")}>
                 Get started <ArrowRight size={18} />
               </button>
               <a className="text-link" href="#platform">Explore the platform</a>
@@ -193,9 +195,59 @@ function Landing() {
       </main>
       <footer className="landing-footer">
         <Brand light />
-        <p>Face attendance, thoughtfully modernized.</p>
-        <span>© 2026 VeriFace</span>
+        <p>Smart attendance for modern institutions.</p>
+        <span>© 2026 Face Attendance System</span>
       </footer>
+    </div>
+  );
+}
+
+function Login() {
+  const [loginRole, setLoginRole] = useState<"teacher" | "student">("teacher");
+  const [showPassword, setShowPassword] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
+  function handleLogin(event: FormEvent) {
+    event.preventDefault();
+    setLoading(true);
+    window.setTimeout(() => navigate(`/app?role=${loginRole}`), 500);
+  }
+  return (
+    <div className="login-page">
+      <section className="login-brand-panel">
+        <Brand light />
+        <div className="login-brand-copy">
+          <span className="login-kicker"><ShieldCheck size={15}/> Secure identity verification</span>
+          <h1>Attendance that recognizes every student.</h1>
+          <p>Fast face verification, dependable records, and clear insights for your entire institution.</p>
+          <div className="login-visual">
+            <div className="login-face"><CircleUserRound size={72} strokeWidth={1}/></div>
+            <span className="corner tl"/><span className="corner tr"/><span className="corner bl"/><span className="corner br"/>
+            <div className="login-verified"><CheckCircle2 size={17}/><span><strong>Identity verified</strong><small>Ready to mark attendance</small></span></div>
+          </div>
+        </div>
+        <small>Privacy-first face attendance technology</small>
+      </section>
+      <section className="login-form-panel">
+        <div className="login-box">
+          <div className="login-mobile-brand"><Brand /></div>
+          <span className="page-eyebrow">Welcome back</span>
+          <h2>Sign in to your workspace</h2>
+          <p>Choose your role and enter your account details.</p>
+          <div className="login-role-tabs">
+            <button className={loginRole === "teacher" ? "active" : ""} onClick={() => setLoginRole("teacher")}><GraduationCap size={17}/> Teacher / Admin</button>
+            <button className={loginRole === "student" ? "active" : ""} onClick={() => setLoginRole("student")}><CircleUserRound size={17}/> Student</button>
+          </div>
+          <form onSubmit={handleLogin}>
+            <label className="field"><span>{loginRole === "teacher" ? "Email address" : "USN / Student ID"}</span><input type={loginRole === "teacher" ? "email" : "text"} placeholder={loginRole === "teacher" ? "teacher@institution.edu" : "Enter your USN"} required/></label>
+            <label className="field password-field"><span>Password</span><input type={showPassword ? "text" : "password"} placeholder="Enter your password" required/><button type="button" onClick={() => setShowPassword(!showPassword)}>{showPassword ? "Hide" : "Show"}</button></label>
+            <div className="login-options"><label><input type="checkbox"/> Remember me</label><button type="button">Forgot password?</button></div>
+            <button className="button button-primary button-full button-lg" disabled={loading}>{loading ? "Signing in…" : `Sign in as ${loginRole}`} <ArrowRight size={17}/></button>
+          </form>
+          {loginRole === "student" && <p className="register-link">New to Face Attendance? <Link to="/app/register">Register your profile</Link></p>}
+          <div className="demo-note"><Sparkles size={16}/><span>This visual mockup accepts any validly formatted credentials.</span></div>
+        </div>
+      </section>
     </div>
   );
 }
@@ -212,9 +264,20 @@ const teacherNav = [
 function AppRoot() {
   return (
     <StoreProvider>
+      <RoleFromQuery />
       <ProductShell />
     </StoreProvider>
   );
+}
+
+function RoleFromQuery() {
+  const { setRole } = useStore();
+  const location = useLocation();
+  useEffect(() => {
+    const queryRole = new URLSearchParams(location.search).get("role");
+    if (queryRole === "student" || queryRole === "teacher") setRole(queryRole);
+  }, [location.search, setRole]);
+  return null;
 }
 
 function ProductShell() {
@@ -228,9 +291,10 @@ function ProductShell() {
   useEffect(() => setMobileOpen(false), [location.pathname]);
 
   const studentNav = [
-    { to: "/app", label: "My attendance", icon: LayoutDashboard },
-    { to: "/app/live", label: "Take attendance", icon: ScanFace },
-    { to: "/app/history", label: "History", icon: CalendarDays },
+    { to: "/app", label: "My attendance", icon: LayoutDashboard, badge: false },
+    { to: "/app/live", label: "Take attendance", icon: ScanFace, badge: false },
+    { to: "/app/history", label: "History", icon: CalendarDays, badge: false },
+    { to: "/app/profile", label: "My profile", icon: CircleUserRound, badge: false },
   ];
   const navItems = role === "teacher" ? teacherNav : studentNav;
 
@@ -263,7 +327,7 @@ function ProductShell() {
           <div className="topbar-left">
             <button className="icon-button menu-button" onClick={() => setMobileOpen(true)}><Menu size={20}/></button>
             <div>
-              <span className="mobile-brand">VeriFace</span>
+              <span className="mobile-brand">Face Attendance</span>
               <span className="breadcrumb">Institution workspace</span>
             </div>
           </div>
@@ -365,10 +429,10 @@ function Dashboard() {
       />
       {sessionActive && <div className="live-banner"><span className="live-pulse"/><div><strong>Attendance session is live</strong><p>Approved students can now verify their attendance.</p></div><Link to="/app/live">Open live view <ArrowRight size={15}/></Link></div>}
       <div className="metrics-grid">
-        <MetricCard icon={<Users size={20}/>} label="Approved students" value={approved.length} detail="Registered in the system" />
+        <MetricCard icon={<Users size={20}/>} label="Total students" value={approved.length} detail="Approved and active" />
         <MetricCard icon={<UserCheck size={20}/>} label="Present today" value={todayRecords.length} detail={`${percentage}% attendance rate`} tone="green" />
-        <MetricCard icon={<Clock3 size={20}/>} label="Pending approvals" value={pending.length} detail="Requires your review" tone="amber" />
-        <MetricCard icon={<Activity size={20}/>} label="Live session" value={sessionActive ? "Active" : "Inactive"} detail={sessionActive ? "Accepting check-ins" : "No active session"} tone="violet" />
+        <MetricCard icon={<Clock3 size={20}/>} label="Absent today" value={Math.max(approved.length - todayRecords.length, 0)} detail="Not yet checked in" tone="amber" />
+        <MetricCard icon={<TrendingUp size={20}/>} label="Attendance" value={`${percentage}%`} detail={`${pending.length} approval requests pending`} tone="violet" />
       </div>
       <div className="dashboard-grid">
         <section className="panel chart-panel">
@@ -392,19 +456,22 @@ function StudentDashboard() {
   const { students, attendance, sessionActive } = useStore();
   const student = students.find((item) => item.status === "approved");
   const records = student ? attendance.filter((record) => record.studentId === student.id) : [];
+  const activeDays = new Set(attendance.map((record) => record.date)).size;
+  const attendanceRate = activeDays ? Math.round((new Set(records.map((record) => record.date)).size / activeDays) * 100) : 0;
+  const absent = Math.max(activeDays - new Set(records.map((record) => record.date)).size, 0);
   return (
     <>
-      <PageHeader eyebrow="Student portal" title="My attendance" description="A clear view of your attendance and session availability." actions={<Link to="/app/live" className={`button ${sessionActive ? "button-primary" : "button-disabled"}`} aria-disabled={!sessionActive}><ScanFace size={17}/> Take attendance</Link>} />
+      <PageHeader eyebrow="Student portal" title={`Welcome back, ${student?.name.split(" ")[0] || "Student"}`} description="A clear view of your attendance and session availability." actions={<Link to="/app/live" className={`button ${sessionActive ? "button-primary" : "button-disabled"}`} aria-disabled={!sessionActive}><ScanFace size={17}/> Take attendance</Link>} />
       {!student && <div className="notice"><Sparkles size={19}/><div><strong>No student profile connected</strong><p>Register a student profile, then approve it from the teacher view to preview personal records.</p></div><Link to="/app/register">Register profile</Link></div>}
       <div className="metrics-grid student-metrics">
-        <MetricCard icon={<TrendingUp size={20}/>} label="Overall attendance" value={records.length ? "100%" : "—"} detail="Across recorded sessions" />
-        <MetricCard icon={<CheckCircle2 size={20}/>} label="Classes attended" value={records.length} detail="Verified check-ins" tone="green" />
-        <MetricCard icon={<CalendarDays size={20}/>} label="This month" value={records.length} detail="Sessions attended" tone="violet" />
+        <MetricCard icon={<TrendingUp size={20}/>} label="Overall attendance" value={`${attendanceRate}%`} detail="Across recorded sessions" />
+        <MetricCard icon={<CheckCircle2 size={20}/>} label="Present" value={new Set(records.map((record) => record.date)).size} detail="Verified attendance days" tone="green" />
+        <MetricCard icon={<CalendarDays size={20}/>} label="Absent" value={absent} detail="Sessions missed" tone="amber" />
       </div>
       <div className="dashboard-grid">
         <section className="panel">
-          <div className="panel-head"><div><h2>Attendance trend</h2><p>Your recent verified check-ins</p></div></div>
-          {records.length ? <AttendanceChart records={records}/> : <EmptyState icon={<BarChart3 size={24}/>} title="No attendance recorded" text="Your attendance trend will appear after your first verified session."/>}
+          <div className="panel-head"><div><h2>Monthly attendance</h2><p>Your verified attendance calendar</p></div><span className="pill pill-green">Approved profile</span></div>
+          <MonthCalendar records={records}/>
         </section>
         <section className="panel session-card">
           <div className={sessionActive ? "session-orb active" : "session-orb"}><ScanFace size={28}/></div>
@@ -415,6 +482,30 @@ function StudentDashboard() {
         </section>
       </div>
     </>
+  );
+}
+
+function MonthCalendar({ records }: { records: { date: string }[] }) {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const firstDay = new Date(year, month, 1).getDay();
+  const days = new Date(year, month + 1, 0).getDate();
+  const presentDates = new Set(records.map((record) => record.date));
+  return (
+    <div className="month-calendar">
+      <div className="calendar-title"><strong>{today.toLocaleDateString([], { month: "long", year: "numeric" })}</strong><span><i/> Present</span></div>
+      <div className="calendar-grid">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <b key={day}>{day}</b>)}
+        {Array.from({ length: firstDay }, (_, index) => <span key={`blank-${index}`}/>)}
+        {Array.from({ length: days }, (_, index) => {
+          const day = index + 1;
+          const key = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+          const isToday = day === today.getDate();
+          return <span key={day} className={`${presentDates.has(key) ? "present" : ""} ${isToday ? "today" : ""}`}>{day}</span>;
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -443,22 +534,25 @@ function initials(name: string) {
 
 function Approvals() {
   const { students, approveStudent, deleteStudent } = useStore();
+  const [query, setQuery] = useState("");
+  const [status, setStatus] = useState<"pending" | "approved">("pending");
+  const matches = students.filter((student) => student.status === status && `${student.name} ${student.usn} ${student.department}`.toLowerCase().includes(query.toLowerCase()));
   const pending = students.filter((student) => student.status === "pending");
   const [selected, setSelected] = useState<Student | null>(null);
   return (
     <>
       <PageHeader eyebrow="Student access" title="Registration approvals" description="Review face registrations before granting access to attendance." />
       <section className="panel">
-        <div className="table-toolbar"><div><h2>Pending requests</h2><span>{pending.length} awaiting review</span></div></div>
-        {pending.length ? (
-          <div className="approval-grid">{pending.map((student) => (
+        <div className="table-toolbar"><div className="search-box"><Search size={17}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search name, USN or department…"/></div><div className="status-tabs"><button className={status === "pending" ? "active" : ""} onClick={() => setStatus("pending")}>Pending <span>{pending.length}</span></button><button className={status === "approved" ? "active" : ""} onClick={() => setStatus("approved")}>Approved</button></div></div>
+        {matches.length ? (
+          <div className="approval-grid">{matches.map((student) => (
             <article className="approval-card" key={student.id}>
               <div className="approval-face">{student.faceImage ? <img src={student.faceImage} alt="Registration capture"/> : <CircleUserRound size={54} strokeWidth={1}/>}<span><Camera size={13}/> Face submitted</span></div>
               <div className="approval-info"><div><span className="avatar avatar-soft">{initials(student.name)}</span><div><h3>{student.name}</h3><p>{student.email}</p></div></div><dl><dt>USN</dt><dd>{student.usn}</dd><dt>Department</dt><dd>{student.department}</dd><dt>Semester</dt><dd>{student.semester}</dd></dl></div>
-              <div className="approval-actions"><button className="button button-secondary button-sm" onClick={() => setSelected(student)}>Review</button><button className="button button-primary button-sm" onClick={() => approveStudent(student.id)}><Check size={15}/> Approve</button></div>
+              <div className="approval-actions"><button className="button button-secondary button-sm" onClick={() => setSelected(student)}>Review</button>{student.status === "pending" && <button className="button button-primary button-sm" onClick={() => approveStudent(student.id)}><Check size={15}/> Approve</button>}</div>
             </article>
           ))}</div>
-        ) : <EmptyState icon={<UserCheck size={25}/>} title="All requests reviewed" text="New registration requests will appear here for verification." action={<Link to="/app/register" className="button button-secondary button-sm">Open registration</Link>} />}
+        ) : <EmptyState icon={<UserCheck size={25}/>} title={query ? "No matching requests" : status === "pending" ? "All requests reviewed" : "No approved students"} text={query ? "Try another name, USN, or department." : "Registration requests will appear here for verification."} action={!query && <Link to="/app/register" className="button button-secondary button-sm">Open registration</Link>} />}
       </section>
       {selected && <Modal title="Review registration" onClose={() => setSelected(null)}><div className="review-modal"><div className="review-face">{selected.faceImage ? <img src={selected.faceImage} alt="Face capture"/> : <CircleUserRound size={72}/>}</div><h3>{selected.name}</h3><p>{selected.usn} · {selected.department}</p><div className="modal-actions"><button className="button button-danger-soft" onClick={() => { deleteStudent(selected.id); setSelected(null); }}><Trash2 size={16}/> Reject</button><button className="button button-primary" onClick={() => { approveStudent(selected.id); setSelected(null); }}><Check size={16}/> Approve student</button></div></div></Modal>}
     </>
@@ -587,6 +681,7 @@ function LiveAttendance() {
           </div>
           {cameraOn && status !== "verified" && <button className={`button button-full ${canAttend ? "button-primary" : "button-disabled"}`} onClick={verify} disabled={!canAttend}>Confirm recognition <ArrowRight size={16}/></button>}
           {status === "verified" && <div className="success-card"><CheckCircle2 size={28}/><div><strong>Attendance recorded</strong><p>Your check-in has been added successfully.</p></div></div>}
+          {status === "verified" && approved[0] && <div className="recognized-student"><span className="avatar">{initials(approved[0].name)}</span><div><small>Recognized student</small><strong>{approved[0].name}</strong><p>{approved[0].usn}</p></div><span className="pill pill-green"><Check size={13}/> Marked</span></div>}
           {status === "error" && <div className="error-card"><X size={20}/><div><strong>Camera unavailable</strong><p>Check your browser permissions, then try again.</p></div></div>}
           <div className="steps-card"><h3>For the best result</h3><ol><li><span>1</span>Face the camera directly</li><li><span>2</span>Use a well-lit environment</li><li><span>3</span>Remove face coverings</li></ol></div>
         </aside>
@@ -601,6 +696,7 @@ function StudentsPage() {
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("recent");
   const [deleteTarget, setDeleteTarget] = useState<Student | null>(null);
+  const [viewTarget, setViewTarget] = useState<Student | null>(null);
   const filtered = useMemo(() => students.filter((student) => {
     const matches = `${student.name} ${student.usn} ${student.email}`.toLowerCase().includes(search.toLowerCase());
     return matches && (status === "all" || student.status === status);
@@ -613,10 +709,11 @@ function StudentsPage() {
           <div className="search-box"><Search size={17}/><input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search name, USN or email…"/></div>
           <div className="filters"><label><Filter size={16}/><select value={status} onChange={(e) => setStatus(e.target.value)}><option value="all">All statuses</option><option value="approved">Approved</option><option value="pending">Pending</option></select></label><select value={sort} onChange={(e) => setSort(e.target.value)}><option value="recent">Newest first</option><option value="name">Name A–Z</option></select></div>
         </div>
-        {filtered.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>USN</th><th>Department</th><th>Status</th><th>Registered</th><th aria-label="Actions"/></tr></thead><tbody>{filtered.map((student) => <tr key={student.id}><td><div className="table-person"><span className="avatar avatar-soft">{initials(student.name)}</span><div><strong>{student.name}</strong><small>{student.email}</small></div></div></td><td><span className="mono">{student.usn}</span></td><td>{student.department}<small className="cell-sub">{student.semester}</small></td><td><span className={`pill ${student.status === "approved" ? "pill-green" : "pill-amber"}`}>{student.status}</span></td><td>{new Date(student.createdAt).toLocaleDateString()}</td><td><button className="icon-button table-action" onClick={() => setDeleteTarget(student)}><Trash2 size={17}/></button></td></tr>)}</tbody></table></div> : <EmptyState icon={<Users size={25}/>} title={students.length ? "No matching students" : "Your student directory is empty"} text={students.length ? "Try changing your search or filter." : "Register your first student to begin building the directory."} action={!students.length && <Link to="/app/register" className="button button-primary button-sm"><Plus size={15}/> Register student</Link>}/>}
+        {filtered.length ? <div className="data-table-wrap"><table className="data-table"><thead><tr><th>Student</th><th>USN</th><th>Department</th><th>Status</th><th>Registered</th><th aria-label="Actions"/></tr></thead><tbody>{filtered.map((student) => <tr key={student.id}><td><div className="table-person"><span className="avatar avatar-soft">{initials(student.name)}</span><div><strong>{student.name}</strong><small>{student.email}</small></div></div></td><td><span className="mono">{student.usn}</span></td><td>{student.department}<small className="cell-sub">{student.semester}</small></td><td><span className={`pill ${student.status === "approved" ? "pill-green" : "pill-amber"}`}>{student.status}</span></td><td>{new Date(student.createdAt).toLocaleDateString()}</td><td><div className="row-actions"><button className="icon-button table-action" title="View profile" onClick={() => setViewTarget(student)}><Eye size={16}/></button><button className="icon-button table-action" title="Edit student" onClick={() => setViewTarget(student)}><Pencil size={16}/></button><button className="icon-button table-action" title="Delete student" onClick={() => setDeleteTarget(student)}><Trash2 size={16}/></button></div></td></tr>)}</tbody></table></div> : <EmptyState icon={<Users size={25}/>} title={students.length ? "No matching students" : "Your student directory is empty"} text={students.length ? "Try changing your search or filter." : "Register your first student to begin building the directory."} action={!students.length && <Link to="/app/register" className="button button-primary button-sm"><Plus size={15}/> Register student</Link>}/>}
         {filtered.length > 0 && <div className="table-footer"><span>Showing {filtered.length} of {students.length} students</span><div><button disabled>Previous</button><button className="active">1</button><button disabled>Next</button></div></div>}
       </section>
       {deleteTarget && <Modal title="Remove student?" onClose={() => setDeleteTarget(null)}><div className="confirm-modal"><div className="danger-icon"><Trash2 size={23}/></div><p>This will permanently remove <strong>{deleteTarget.name}</strong> and all associated attendance records.</p><div className="modal-actions"><button className="button button-secondary" onClick={() => setDeleteTarget(null)}>Cancel</button><button className="button button-danger" onClick={() => { deleteStudent(deleteTarget.id); setDeleteTarget(null); }}>Remove student</button></div></div></Modal>}
+      {viewTarget && <Modal title="Student profile" onClose={() => setViewTarget(null)}><div className="student-detail-modal"><span className="avatar avatar-large">{initials(viewTarget.name)}</span><h3>{viewTarget.name}</h3><p>{viewTarget.email}</p><dl><dt>USN</dt><dd>{viewTarget.usn}</dd><dt>Department</dt><dd>{viewTarget.department}</dd><dt>Semester</dt><dd>{viewTarget.semester}</dd><dt>Status</dt><dd><span className={`pill ${viewTarget.status === "approved" ? "pill-green" : "pill-amber"}`}>{viewTarget.status}</span></dd></dl><div className="modal-actions"><button className="button button-secondary" onClick={() => setViewTarget(null)}>Close</button><button className="button button-primary"><Pencil size={15}/> Edit details</button></div></div></Modal>}
     </>
   );
 }
@@ -651,24 +748,68 @@ function AttendanceTable({ records }: { records: { id: number; studentId: number
 
 function Reports() {
   const { students, attendance } = useStore();
+  const [period, setPeriod] = useState<"daily" | "weekly" | "monthly">("weekly");
   const approved = students.filter((student) => student.status === "approved");
-  const attendanceRate = approved.length ? Math.min(100, Math.round((attendance.length / approved.length) * 100)) : 0;
+  const now = new Date();
+  const filteredRecords = attendance.filter((record) => {
+    const recordDate = new Date(`${record.date}T00:00`);
+    const difference = Math.floor((now.getTime() - recordDate.getTime()) / 86400000);
+    return period === "daily" ? difference === 0 : period === "weekly" ? difference <= 7 : difference <= 31;
+  });
+  const activeDays = new Set(filteredRecords.map((item) => item.date)).size;
+  const attendanceRate = approved.length && activeDays ? Math.round((filteredRecords.length / (approved.length * activeDays)) * 100) : 0;
   return (
     <>
-      <PageHeader eyebrow="Insights" title="Reports & analytics" description="Understand attendance performance from verified records." actions={<button className="button button-secondary" onClick={() => exportCsv(attendance, students)} disabled={!attendance.length}><Download size={17}/> Export report</button>} />
+      <PageHeader eyebrow="Insights" title="Attendance reports" description="Understand attendance performance from verified records." actions={<><button className="button button-secondary" onClick={() => exportRecords(filteredRecords, students, "csv")} disabled={!filteredRecords.length}><Download size={17}/> Export CSV</button><button className="button button-primary" onClick={() => exportRecords(filteredRecords, students, "xls")} disabled={!filteredRecords.length}><Download size={17}/> Export Excel</button></>} />
+      <div className="report-toolbar"><div className="period-tabs">{(["daily", "weekly", "monthly"] as const).map((item) => <button key={item} className={period === item ? "active" : ""} onClick={() => setPeriod(item)}>{item}</button>)}</div><span>Showing {period} attendance data</span></div>
       <div className="report-highlight">
-        <div><span className="page-eyebrow">Overall performance</span><h2>{attendance.length ? "Attendance is being recorded" : "Your reporting workspace is ready"}</h2><p>{attendance.length ? "Metrics below update as new face-verified records arrive." : "Start an attendance session to populate trend and performance reports."}</p></div>
+        <div><span className="page-eyebrow">Overall performance</span><h2>{filteredRecords.length ? "Strong attendance across active classes" : "No records in this period"}</h2><p>{filteredRecords.length ? `This ${period} report includes ${filteredRecords.length} verified check-ins across ${activeDays} active day${activeDays === 1 ? "" : "s"}.` : "Choose another period or start an attendance session to populate this report."}</p></div>
         <div className="score-ring" style={{ "--score": `${attendanceRate * 3.6}deg` } as React.CSSProperties}><div><strong>{attendanceRate}%</strong><span>Attendance</span></div></div>
       </div>
       <div className="metrics-grid">
         <MetricCard icon={<Users size={20}/>} label="Students tracked" value={approved.length} detail="Approved profiles"/>
-        <MetricCard icon={<CheckCircle2 size={20}/>} label="Verified records" value={attendance.length} detail="Across all sessions" tone="green"/>
+        <MetricCard icon={<CheckCircle2 size={20}/>} label="Verified records" value={filteredRecords.length} detail={`In this ${period} period`} tone="green"/>
         <MetricCard icon={<TrendingUp size={20}/>} label="Attendance rate" value={`${attendanceRate}%`} detail="Based on available records" tone="violet"/>
-        <MetricCard icon={<CalendarDays size={20}/>} label="Active days" value={new Set(attendance.map((item) => item.date)).size} detail="Days with attendance" tone="amber"/>
+        <MetricCard icon={<CalendarDays size={20}/>} label="Active days" value={activeDays} detail="Days with attendance" tone="amber"/>
       </div>
       <div className="reports-grid">
-        <section className="panel"><div className="panel-head"><div><h2>Attendance trend</h2><p>Verified records by day</p></div></div>{attendance.length ? <AttendanceChart records={attendance}/> : <EmptyState icon={<BarChart3 size={24}/>} title="No trend data" text="Trend lines will populate from actual attendance records."/>}</section>
-        <section className="panel"><div className="panel-head"><div><h2>Student performance</h2><p>Attendance by approved student</p></div></div>{approved.length ? <div className="performance-list">{approved.slice(0, 6).map((student) => { const count = attendance.filter((item) => item.studentId === student.id).length; return <div key={student.id}><span className="avatar avatar-soft">{initials(student.name)}</span><div><strong>{student.name}</strong><span><i style={{ width: count ? "100%" : "0%" }}/></span></div><b>{count}</b></div>})}</div> : <EmptyState icon={<Users size={24}/>} title="No student data" text="Approve student registrations to view individual performance."/ >}</section>
+        <section className="panel"><div className="panel-head"><div><h2>Attendance trend</h2><p>Verified records by day</p></div></div>{filteredRecords.length ? <AttendanceChart records={filteredRecords}/> : <EmptyState icon={<BarChart3 size={24}/>} title="No trend data" text="Trend lines will populate from attendance records."/>}</section>
+        <section className="panel"><div className="panel-head"><div><h2>Student performance</h2><p>Attendance by approved student</p></div></div>{approved.length ? <div className="performance-list">{approved.slice(0, 6).map((student) => { const count = filteredRecords.filter((item) => item.studentId === student.id).length; const rate = activeDays ? Math.round((count / activeDays) * 100) : 0; return <div key={student.id}><span className="avatar avatar-soft">{initials(student.name)}</span><div><strong>{student.name}</strong><span><i style={{ width: `${rate}%` }}/></span></div><b>{rate}%</b></div>})}</div> : <EmptyState icon={<Users size={24}/>} title="No student data" text="Approve student registrations to view individual performance."/ >}</section>
+      </div>
+      <section className="panel report-table">
+        <div className="panel-head"><div><h2>Detailed attendance</h2><p>All check-ins included in this report</p></div><span className="pill">{filteredRecords.length} records</span></div>
+        {filteredRecords.length ? <AttendanceTable records={filteredRecords.slice().sort((a, b) => b.id - a.id)}/> : <EmptyState icon={<FileBarChart size={24}/>} title="No records to display" text="Try selecting a broader report period."/>}
+      </section>
+    </>
+  );
+}
+
+function StudentProfile() {
+  const { students, attendance } = useStore();
+  const student = students.find((item) => item.status === "approved");
+  const records = student ? attendance.filter((item) => item.studentId === student.id) : [];
+  if (!student) return <EmptyState icon={<CircleUserRound size={25}/>} title="No student profile" text="Register and approve a student account to view this page." action={<Link to="/app/register" className="button button-primary button-sm">Register profile</Link>}/>;
+  return (
+    <>
+      <PageHeader eyebrow="Student account" title="My profile" description="Personal information, attendance records, and account preferences." actions={<Link to="/app/settings" className="button button-secondary"><Settings size={16}/> Account settings</Link>}/>
+      <div className="student-profile-grid">
+        <aside className="panel student-identity-card">
+          <span className="avatar profile-avatar">{initials(student.name)}</span>
+          <h2>{student.name}</h2>
+          <p>{student.email}</p>
+          <span className="pill pill-green"><CheckCircle2 size={13}/> Registration approved</span>
+          <dl><dt>USN / Student ID</dt><dd>{student.usn}</dd><dt>Department</dt><dd>{student.department}</dd><dt>Semester</dt><dd>{student.semester}</dd></dl>
+        </aside>
+        <div className="profile-main">
+          <section className="panel profile-details">
+            <div className="panel-head"><div><h2>Personal information</h2><p>Your verified institution details</p></div><button className="button button-secondary button-sm"><Pencil size={14}/> Edit</button></div>
+            <div className="detail-grid"><div><small>Full name</small><strong>{student.name}</strong></div><div><small>Email address</small><strong>{student.email}</strong></div><div><small>Student ID</small><strong>{student.usn}</strong></div><div><small>Department</small><strong>{student.department}</strong></div></div>
+          </section>
+          <section className="panel profile-history">
+            <div className="panel-head"><div><h2>Recent attendance</h2><p>Your latest verified check-ins</p></div><Link to="/app/history">View all <ArrowRight size={14}/></Link></div>
+            <AttendanceTable records={records.slice(0, 5)}/>
+          </section>
+        </div>
       </div>
     </>
   );
@@ -707,15 +848,21 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 }
 
 function exportCsv(records: { studentId: number; date: string; time: string; status: string }[], students: Student[]) {
+  exportRecords(records, students, "csv");
+}
+
+function exportRecords(records: { studentId: number; date: string; time: string; status: string }[], students: Student[], format: "csv" | "xls") {
   if (!records.length) return;
   const rows = [["Student", "USN", "Date", "Time", "Status"], ...records.map((record) => {
     const student = students.find((item) => item.id === record.studentId);
     return [student?.name || "", student?.usn || "", record.date, record.time, record.status];
   })];
-  const blob = new Blob([rows.map((row) => row.map((cell) => `"${cell}"`).join(",")).join("\n")], { type: "text/csv" });
+  const delimiter = format === "xls" ? "\t" : ",";
+  const content = rows.map((row) => row.map((cell) => format === "xls" ? cell : `"${cell}"`).join(delimiter)).join("\n");
+  const blob = new Blob([content], { type: format === "xls" ? "application/vnd.ms-excel" : "text/csv" });
   const link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = "attendance-report.csv";
+  link.download = `attendance-report.${format}`;
   link.click();
   URL.revokeObjectURL(link.href);
 }
@@ -726,6 +873,7 @@ function NotFound() {
 
 export const router = createBrowserRouter([
   { path: "/", Component: Landing },
+  { path: "/login", Component: Login },
   {
     path: "/app",
     Component: AppRoot,
@@ -737,6 +885,7 @@ export const router = createBrowserRouter([
       { path: "students", Component: StudentsPage },
       { path: "history", Component: History },
       { path: "reports", Component: Reports },
+      { path: "profile", Component: StudentProfile },
       { path: "settings", Component: SettingsPage },
     ],
   },
